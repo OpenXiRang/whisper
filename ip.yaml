@@ -1,0 +1,66 @@
+name: whisper
+version: 0.1.0
+spec: '0.3'
+kind: ip
+lang: sv
+identity:
+  slug: whisper-xirang
+  display_name: Chinese Whisper-Tiny HDL inference IP
+  category: accelerator
+  subcategories:
+  - audio
+  - npu
+  maturity: simulated
+  summary: Fixed-point Log-Mel acoustic frontend and INT4/INT8 systolic Transformer accelerator for Chinese Whisper-Tiny inference.
+contract:
+  version: 1
+  ctrl:
+    shape: none
+    aw: 32
+    dw: 32
+params:
+  quantBits:
+    type: choice
+    values: [4, 8]
+    default: 8
+    desc: Quantization bit-width (INT4 or INT8)
+  weightMode:
+    type: choice
+    values: [rom, sram]
+    default: sram
+    desc: Weight storage mode (ROM-baked or writable SRAM)
+emit:
+- kind: foreign
+  lang: sv
+  top: whisper_core
+  rtl:
+  - rtl/whisper_core.sv
+  clock:
+    port: clk
+  reset:
+    port: rst_n
+    active: low
+    sync: false
+  ports:
+  - endpoint: audio_io
+    kind: physical
+    type: WhisperStreamIO
+    map:
+      start_i: start_i
+      busy_o: busy_o
+      done_o: done_o
+      out_valid_o: out_valid_o
+      out_tok_o: out_tok_o
+      out_logit_o: out_logit_o
+      best_tok_o: best_tok_o
+tasks:
+  verify:
+    desc: Run Chinese Whisper Log-Mel + INT4/INT8 Transformer Verilator test
+    run: bash htest/verify.sh {{out}} {{knob.quantBits}} {{knob.weightMode}}
+    timeout: 600
+test:
+  upstream:
+  - { name: verify, task: verify, timeout: 600 }
+targets:
+  foreign:
+    driver: foreign
